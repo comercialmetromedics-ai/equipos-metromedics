@@ -47,12 +47,12 @@ def handler(route, req):
         b = json.loads(req.post_data or '{}')
         if tb == 'crear_ticket':
             seq['t'] += 1
-            DB['tickets'].append({'id': seq['t'], 'cliente_id': b['p_cliente'], 'orden': b['p_orden'].upper(), 'equipo': b['p_equipo'], 'nota': b['p_nota'] or None,
+            DB['tickets'].append({'id': seq['t'], 'cliente_id': b['p_cliente'], 'orden': b['p_orden'].upper(), 'equipo': b['p_equipo'], 'ubicacion': b['p_ubicacion'],
                 'creado_por': USER, 'created_at': now(), 'updated_at': now(), 'revisado_at': None, 'revisado_por': None, 'obs_revision': None, 'n_fotos': 0})
             for f in b['p_fotos']:
-                assert f['descripcion'] and f['path'].startswith(USER + '/')
-                seq['f'] += 1; DB['fotos'].append({'id': seq['f'], 'ticket_id': seq['t'], 'path': f['path'], 'descripcion': f['descripcion'], 'creado_por': USER, 'created_at': now()})
-            print('RPC crear_ticket', b['p_orden'], b['p_equipo'], [f['descripcion'] for f in b['p_fotos']])
+                assert f['path'].startswith(USER + '/')
+                seq['f'] += 1; DB['fotos'].append({'id': seq['f'], 'ticket_id': seq['t'], 'path': f['path'], 'descripcion': None, 'creado_por': USER, 'created_at': now()})
+            print('RPC crear_ticket', b['p_orden'], b['p_equipo'], b['p_ubicacion'], len(b['p_fotos']))
             return route.fulfill(status=200, headers=hdr, body=json.dumps(seq['t']))
         if tb == 'revisar_ticket':
             t = next(x for x in DB['tickets'] if x['id'] == b['p_id'])
@@ -97,11 +97,11 @@ with sync_playwright() as p:
     pg.click('nav >> text=+ Nuevo'); pg.fill('#cliente', 'Hospital San José'); pg.click('text=+ Crear cliente')
     pg.wait_for_selector('.ochip:has-text("Hospital San José")')
     pg.fill('#orden', '5001 cal mmcs'); pg.fill('#equipo', 'Monitor de signos vitales')
-    pg.set_input_files('.up:not(.cam) input', files=[foto('a.jpg'), foto('b.jpg')]); pg.wait_for_selector('.fnew >> nth=1')
-    pg.click('button.big'); pg.wait_for_selector('text=Cada foto necesita su descripción.')
-    pg.locator('.fnew input').nth(0).fill('Consultorio 1'); pg.screenshot(path='/tmp/q1.png', full_page=True)
-    pg.locator('.fnew input').nth(1).fill('Placa de datos')
-    pg.click('button.big'); pg.wait_for_selector('h2:has-text("Monitor de signos vitales")', timeout=8000); pg.wait_for_selector('figcaption:has-text("Consultorio 1")')
+    pg.click('button.big'); pg.wait_for_selector('text=Escribe la ubicación del equipo.')
+    pg.fill('#ubicacion', 'Consultorio 1')
+    pg.set_input_files('.up:not(.cam) input', files=[foto('a.jpg'), foto('b.jpg')]); pg.wait_for_selector('.fmini div >> nth=1')
+    pg.screenshot(path='/tmp/q1.png', full_page=True)
+    pg.click('button.big'); pg.wait_for_selector('h2:has-text("Monitor de signos vitales")', timeout=8000); pg.wait_for_selector('.ubic:has-text("Consultorio 1")'); pg.wait_for_selector('.fcard >> nth=1')
     pg.screenshot(path='/tmp/q2.png', full_page=True)
     assert pg.locator('text=Marcar como revisado').count() == 0, 'técnico no debe revisar'
     ctx.close()
@@ -109,8 +109,8 @@ with sync_playwright() as p:
     ctx, pg = abrir(b, A); pg.wait_for_selector('text=Hospital San José'); pg.screenshot(path='/tmp/q3.png')
     pg.click('text=Hospital San José'); pg.wait_for_selector('text=Orden 5001-CAL-MMCS')
     pg.click('text=+ Cargar equipo a este cliente'); pg.wait_for_selector('.ochip:has-text("Hospital San José")')
-    pg.fill('#orden', '5002-CAL-MMCS'); pg.fill('#equipo', 'Balanza pediátrica')
-    pg.set_input_files('.up:not(.cam) input', files=[foto('c.jpg')]); pg.locator('.fnew input').nth(0).fill('Sala de pediatría')
+    pg.fill('#orden', '5002-CAL-MMCS'); pg.fill('#equipo', 'Balanza pediátrica'); pg.fill('#ubicacion', 'Sala de pediatría')
+    pg.set_input_files('.up:not(.cam) input', files=[foto('c.jpg')])
     pg.click('button.big'); pg.wait_for_selector('h2:has-text("Balanza pediátrica")', timeout=8000)
     pg.click('text=‹ Volver'); pg.wait_for_selector('text=Orden 5002-CAL-MMCS'); pg.screenshot(path='/tmp/q4.png', full_page=True)
     pg.click('nav >> text=Usuarios'); pg.wait_for_selector('text=Por activar (1)'); pg.screenshot(path='/tmp/q5.png', full_page=True)
@@ -119,9 +119,9 @@ with sync_playwright() as p:
     ctx.close()
     # Metrólogo revisa el primer equipo: se borran fotos
     ctx, pg = abrir(b, M); pg.click('text=Hospital San José'); pg.click('text=Monitor de signos vitales')
-    pg.wait_for_selector('figcaption:has-text("Placa de datos")')
-    pg.set_input_files('.up:not(.cam) input', files=[foto('d.jpg')]); pg.locator('.fnew input').nth(0).fill('Accesorios'); pg.click('text=Subir 1 foto')
-    pg.wait_for_selector('figcaption:has-text("Accesorios")'); pg.click('text=Marcar como revisado'); pg.fill('#obs', 'OK, se ingresa a calibración')
+    pg.wait_for_selector('.fcard >> nth=1')
+    pg.set_input_files('.up:not(.cam) input', files=[foto('d.jpg')]); pg.click('text=Subir 1 foto')
+    pg.wait_for_selector('.fcard >> nth=2'); pg.click('text=Marcar como revisado'); pg.fill('#obs', 'OK, se ingresa a calibración')
     pg.screenshot(path='/tmp/q6.png', full_page=True)
     pg.click('text=Confirmar revisión'); pg.wait_for_selector('text=Orden 5002-CAL-MMCS'); pg.wait_for_timeout(300)
     assert pg.locator('text=Monitor de signos vitales').count() == 0

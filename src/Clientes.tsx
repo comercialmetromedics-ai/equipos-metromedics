@@ -55,7 +55,7 @@ export function FilaTicket({ t, onAbrir, verCliente }: { t: Ticket; onAbrir: (id
   return (
     <button className="row" onClick={() => onAbrir(t.id)}>
       <span><b>{t.equipo}</b>
-        <small>{verCliente ? cliente(t.cliente_id)?.nombre + ' · ' : ''}{t.orden} · {nombre(t.creado_por)} · {fdate(t.created_at)}</small>
+        <small>{verCliente ? cliente(t.cliente_id)?.nombre + ' · ' : ''}{t.ubicacion ? '📍 ' + t.ubicacion + ' · ' : ''}{t.orden} · {nombre(t.creado_por)} · {fdate(t.created_at)}</small>
       </span>
       <span className="r">{t.revisado_at ? <span className="tag ok">✓ {fdate(t.revisado_at)}</span> : <span className="tag w">En revisión</span>}</span>
     </button>

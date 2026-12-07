@@ -12,7 +12,6 @@ export default function Ticket({ id, onVolver, onCliente }: { id: number; onVolv
   const [t, setT] = useState<T | null | undefined>(undefined)
   const [fotos, setFotos] = useState<Foto[]>([])
   const [nuevas, setNuevas] = useState<FotoNueva[]>([])
-  const [intento, setIntento] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [revisando, setRevisando] = useState(false)
   const [obs, setObs] = useState('')
@@ -43,20 +42,18 @@ export default function Ticket({ id, onVolver, onCliente }: { id: number; onVolv
   const cli = cliente(t.cliente_id)
 
   async function agregar() {
-    setIntento(true)
-    if (nuevas.some(f => !f.desc.trim())) return toast('Cada foto necesita su descripción.', 'error')
     const subidas: string[] = []
     try {
       for (const [i, f] of nuevas.entries()) { setBusy(`Subiendo ${i + 1} de ${nuevas.length}…`); subidas.push(await subirFoto(uid, f.file)) }
-      const { error } = await sb.from('fotos').insert(nuevas.map((f, i) => ({ ticket_id: id, path: subidas[i], descripcion: f.desc.trim() })))
+      const { error } = await sb.from('fotos').insert(subidas.map(path => ({ ticket_id: id, path })))
       if (error) throw error
-      nuevas.forEach(f => URL.revokeObjectURL(f.url)); setNuevas([]); setIntento(false)
+      nuevas.forEach(f => URL.revokeObjectURL(f.url)); setNuevas([])
       toast('Fotos agregadas'); cargar()
     } catch (e) { if (subidas.length) borrarArchivos(subidas).catch(() => {}); toast(msgError(e), 'error') } finally { setBusy(null) }
   }
 
   async function borrarFoto(f: Foto) {
-    if (!confirm(`¿Borrar la foto “${f.descripcion}”?`)) return
+    if (!confirm('¿Borrar esta foto?')) return
     try {
       const { error } = await sb.from('fotos').delete().eq('id', f.id)
       if (error) throw error
@@ -97,7 +94,7 @@ export default function Ticket({ id, onVolver, onCliente }: { id: number; onVolv
         {abierto ? <Tag k="w">En revisión</Tag> : <Tag k="ok">Revisado ✓</Tag>}
       </div>
       <p className="hint">Cargado por {nombre(t.creado_por)} · {fhora(t.created_at)}{t.updated_at !== t.created_at && abierto ? ` · actualizado ${fhora(t.updated_at)}` : ''}</p>
-      {t.nota && <p className="nota">{t.nota}</p>}
+      {t.ubicacion && <p className="ubic">📍 {t.ubicacion}</p>}
 
       {!abierto ? (
         <div className="rev">
@@ -110,13 +107,13 @@ export default function Ticket({ id, onVolver, onCliente }: { id: number; onVolv
           <h3>Fotos ({fotos.length})</h3>
           {fotos.length ? (
             <div className="fgrid">
-              {fotos.map(f => <FotoVista key={f.id} path={f.path} desc={f.descripcion}
+              {fotos.map(f => <FotoVista key={f.id} path={f.path} desc={f.descripcion || ''}
                 extra={<small>{nombre(f.creado_por)}{(f.creado_por === uid || admin) && <> · <button type="button" className="link" onClick={() => borrarFoto(f)}>Borrar</button></>}</small>} />)}
             </div>
           ) : <Vacio>Sin fotos.</Vacio>}
 
           <h3>Agregar fotos</h3>
-          <FotosNuevas fotos={nuevas} set={setNuevas} intento={intento} />
+          <FotosNuevas fotos={nuevas} set={setNuevas} />
           {nuevas.length > 0 && <button type="button" className="btn pri w mt" disabled={!!busy} onClick={agregar}>{busy || `Subir ${nuevas.length} foto${nuevas.length === 1 ? '' : 's'}`}</button>}
 
           {revisor && (

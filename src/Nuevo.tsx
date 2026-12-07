@@ -48,20 +48,19 @@ export default function Nuevo({ onCreado, clienteIni }: { onCreado: (id: number)
   const [cli, setCli] = useState<number | null>(clienteIni ?? null)
   const [orden, setOrden] = useState('')
   const [equipo, setEquipo] = useState('')
-  const [nota, setNota] = useState('')
+  const [ubicacion, setUbicacion] = useState('')
   const [fotos, setFotos] = useState<FotoNueva[]>([])
-  const [intento, setIntento] = useState(false)
   const [err, setErr] = useState('')
   const [prog, setProg] = useState<string | null>(null)
 
   async function guardar() {
-    setIntento(true); setErr('')
+    setErr('')
     const o = normOrden(orden)
     if (!cli) return setErr('Elige o crea el cliente.')
     if (!o) return setErr('Escribe la orden de servicio.')
     if (equipo.trim().length < 2) return setErr('Escribe el nombre del equipo.')
+    if (ubicacion.trim().length < 2) return setErr('Escribe la ubicación del equipo.')
     if (!fotos.length) return setErr('Agrega al menos una foto.')
-    if (fotos.some(f => !f.desc.trim())) return setErr('Cada foto necesita su descripción.')
     const subidas: string[] = []
     try {
       for (const [i, f] of fotos.entries()) {
@@ -70,8 +69,8 @@ export default function Nuevo({ onCreado, clienteIni }: { onCreado: (id: number)
       }
       setProg('Guardando…')
       const { data, error } = await sb.rpc('crear_ticket', {
-        p_cliente: cli, p_orden: o, p_equipo: equipo.trim(), p_nota: nota,
-        p_fotos: fotos.map((f, i) => ({ path: subidas[i], descripcion: f.desc.trim() }))
+        p_cliente: cli, p_orden: o, p_equipo: equipo.trim(), p_ubicacion: ubicacion.trim(),
+        p_fotos: subidas.map(path => ({ path }))
       })
       if (error) throw error
       fotos.forEach(f => URL.revokeObjectURL(f.url))
@@ -92,10 +91,10 @@ export default function Nuevo({ onCreado, clienteIni }: { onCreado: (id: number)
       <input id="orden" className="inp" value={orden} onChange={e => setOrden(e.target.value)} onBlur={() => setOrden(normOrden(orden))} placeholder="Ej.: 4120-CAL-MMCS" />
       <label className="f" htmlFor="equipo">Nombre del equipo</label>
       <input id="equipo" className="inp" value={equipo} maxLength={120} onChange={e => setEquipo(e.target.value)} placeholder="Ej.: Tensiómetro digital Omron" />
-      <label className="f" htmlFor="nota">Nota <span className="mute">(opcional)</span></label>
-      <textarea id="nota" className="inp" rows={2} value={nota} maxLength={500} onChange={e => setNota(e.target.value)} />
+      <label className="f" htmlFor="ubicacion">Ubicación</label>
+      <input id="ubicacion" className="inp" value={ubicacion} maxLength={150} onChange={e => setUbicacion(e.target.value)} placeholder="Ej.: Consultorio 1, piso 2" />
       <label className="f">Fotos</label>
-      <FotosNuevas fotos={fotos} set={setFotos} intento={intento} />
+      <FotosNuevas fotos={fotos} set={setFotos} />
       <p className="err">{err}</p>
       <button type="button" className="big" disabled={!!prog} onClick={guardar}>{prog || 'Guardar equipo'}</button>
     </div>
