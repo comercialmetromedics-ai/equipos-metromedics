@@ -360,3 +360,5 @@ tr.sub>td{background:var(--soft)}table.mini{width:100%;font-size:13px}table.mini
 .rev{background:var(--okbg);color:var(--ok);border-radius:12px;padding:12px 14px;margin-top:12px}.rev p{color:var(--ink);margin:6px 0 0}
 .urow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.urow .inp{width:auto}
 .seg{flex-wrap:wrap}
+.ups{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.up.cam{background:var(--acc);color:#fff;border-color:var(--acc);border-style:solid}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import React, { useEffect, useState, type ReactNode } from 'react'
 import { urlFirmada } from './lib/img'
 
 export const Tag = ({ k = 'n', children }: { k?: 'ok' | 'bad' | 'w' | 'n'; children: ReactNode }) => <span className={'tag ' + k}>{children}</span>
@@ -27,12 +27,19 @@ export function FotoVista({ path, desc, extra }: { path: string; desc: string; e
   )
 }
 
-/** Botón para tomar o elegir fotos (varias a la vez) */
-export function TomarFotos({ onFiles, label = '+ Tomar o elegir fotos' }: { onFiles: (f: File[]) => void; label?: string }) {
+/** Dos botones: cámara (una foto) y galería (varias). En Android, "multiple" oculta la cámara, por eso van separados */
+export function TomarFotos({ onFiles, label }: { onFiles: (f: File[]) => void; label?: string }) {
+  const tomar = (e: React.ChangeEvent<HTMLInputElement>) => { const f = Array.from(e.target.files || []); if (f.length) onFiles(f); e.target.value = '' }
   return (
-    <label className="up">
-      <input type="file" accept="image/*" multiple onChange={e => { const f = Array.from(e.target.files || []); if (f.length) onFiles(f); e.target.value = '' }} />
-      {label}
-    </label>
+    <div className="ups">
+      <label className="up cam">
+        <input type="file" accept="image/*" capture="environment" onChange={tomar} />
+        📷 {label?.startsWith('+ Agregar') ? 'Tomar otra foto' : 'Tomar foto'}
+      </label>
+      <label className="up">
+        <input type="file" accept="image/*" multiple onChange={tomar} />
+        🖼️ Galería
+      </label>
+    </div>
   )
 }
